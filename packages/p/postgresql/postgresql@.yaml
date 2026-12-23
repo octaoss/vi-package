@@ -1,0 +1,17 @@
+version: 1
+service:
+  name: postgresql@
+  startup: true
+  after: []
+process:
+  command: /usr/bin/pg_ctlcluster
+  args:
+  - --skip-systemctl-redirect
+  - '%i'
+  - start
+  working_directory: .
+  environment: []
+restart:
+  policy: on-failure
+  delay: 3s
+  max_retries: 5

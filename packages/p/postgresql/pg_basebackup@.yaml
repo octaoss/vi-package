@@ -1,0 +1,17 @@
+version: 1
+service:
+  name: pg_basebackup@
+  startup: true
+  after: []
+process:
+  command: /usr/bin/pg_backupcluster
+  args:
+  - '%i'
+  - basebackup
+  working_directory: .
+  environment:
+  - KEEP=3
+restart:
+  policy: on-failure
+  delay: 3s
+  max_retries: 5

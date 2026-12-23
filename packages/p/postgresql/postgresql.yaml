@@ -1,0 +1,14 @@
+version: 1
+service:
+  name: postgresql
+  startup: true
+  after: []
+process:
+  command: /bin/true
+  args: []
+  working_directory: .
+  environment: []
+restart:
+  policy: on-failure
+  delay: 3s
+  max_retries: 5

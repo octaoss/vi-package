@@ -1,0 +1,16 @@
+version: 1
+service:
+  name: ssl-cert
+  startup: true
+  after: []
+process:
+  command: /usr/sbin/make-ssl-cert
+  args:
+  - generate-default-snakeoil
+  - --force-overwrite
+  working_directory: .
+  environment: []
+restart:
+  policy: on-failure
+  delay: 3s
+  max_retries: 5
