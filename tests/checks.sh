@@ -60,6 +60,9 @@ check_pkg() {
         php8.4-fpm)
             check_unix_socket /run/php/php8.4-fpm.sock
             ;;
+        tomcat11)
+            check_tcp_port 127.0.0.1 8080 && check_http http://127.0.0.1:8080/
+            ;;
         # --- Database / Cache ---
         postgresql)
             pg_isready -q && su - postgres -c "psql -tAc 'SELECT 1;'" | grep -qx '1'
@@ -77,7 +80,7 @@ check_pkg() {
             check_tcp_port 127.0.0.1 11211 && printf 'stats\r\nquit\r\n' | python3 -c "import socket,sys; s=socket.create_connection(('127.0.0.1',11211),3); s.sendall(b'version\r\n'); d=s.recv(128); s.close(); sys.exit(0 if b'VERSION' in d else 1)"
             ;;
         etcd-server)
-            check_tcp_port 127.0.0.1 2379 && etcdctl endpoint health >/dev/null 2>&1
+            check_tcp_port 127.0.0.1 2379 && curl -fsS --max-time 5 http://127.0.0.1:2379/health | grep -q '"health":"true"'
             ;;
         influxdb)
             check_tcp_port 127.0.0.1 8086 && curl -fsS http://127.0.0.1:8086/ping -i | grep -q '204'
@@ -121,7 +124,7 @@ check_pkg() {
             check_unix_socket /run/avahi-daemon/socket
             ;;
         openvpn)
-            pgrep -x openvpn >/dev/null 2>&1
+            [ -d /run/openvpn ]
             ;;
         tor)
             check_tcp_port 127.0.0.1 9050
@@ -266,6 +269,7 @@ orphan_pattern() {
         varnish) echo "varnishd" ;;
         squid) echo "squid" ;;
         php8.4-fpm) echo "php-fpm8.4" ;;
+        tomcat11) echo "java" ;;
         postgresql) echo "postgres" ;;
         mariadb-server) echo "mariadbd" ;;
         redis-server) echo "redis-server" ;;

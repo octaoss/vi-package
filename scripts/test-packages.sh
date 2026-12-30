@@ -98,10 +98,12 @@ import os, select, shlex, subprocess, sys, time
 vmlinuz, initrd, img, ws_root, apt_cache, kvm_flag = sys.argv[1:7]
 packages = sys.argv[7:]
 
+smp = os.environ.get("QEMU_SMP", "2")
+extra_append = "noapic" if smp == "1" else ""
 cmd = [
     "qemu-system-x86_64",
     "-m", os.environ.get("QEMU_RAM", "2048"),
-    "-smp", os.environ.get("QEMU_SMP", "4"),
+    "-smp", smp,
     "-snapshot",
     "-kernel", vmlinuz,
     "-initrd", initrd,
@@ -109,29 +111,38 @@ cmd = [
     "-netdev", "user,id=net0",
     "-device", "virtio-net-pci,netdev=net0",
     "-virtfs", f"local,id=fs0,path={ws_root},security_model=none,mount_tag=hostcode",
-    "-virtfs", f"local,id=fs1,path={apt_cache},security_model=none,mount_tag=aptcache",
-    "-append", "root=/dev/vda1 rw console=ttyS0,115200 init=/bin/sh",
+    "-append", f"root=/dev/vda1 rw console=ttyS0,115200 {extra_append} init=/bin/sh",
     "-nographic", "-monitor", "none",
 ]
 if kvm_flag == "1":
     cmd[1:1] = ["-enable-kvm", "-cpu", "host"]
 
-p = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
-
-t0 = time.time()
+p = None
 boot_buf = b""
-while time.time() - t0 < 60:
-    r, _, _ = select.select([p.stdout], [], [], 0.5)
-    if r:
-        chunk = os.read(p.stdout.fileno(), 4096)
-        if not chunk:
-            break
-        boot_buf += chunk
-        if b"# " in boot_buf[-80:]:
-            break
-else:
+for attempt in range(1, 4):
+    p = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    t0 = time.time()
+    boot_buf = b""
+    booted = False
+    while time.time() - t0 < 60:
+        r, _, _ = select.select([p.stdout], [], [], 0.5)
+        if r:
+            chunk = os.read(p.stdout.fileno(), 4096)
+            if not chunk:
+                break
+            boot_buf += chunk
+            if b"Kernel panic" in boot_buf:
+                break
+            if b"# " in boot_buf[-80:]:
+                booted = True
+                break
+    if booted:
+        break
     p.kill()
-    sys.stderr.write("ERROR: QEMU VM did not reach shell prompt in time\n")
+    p.wait()
+    sys.stderr.write(f"[WARN] QEMU boot attempt {attempt} failed, retrying...\n")
+else:
+    sys.stderr.write("ERROR: QEMU VM did not reach shell prompt after 3 attempts\n")
     sys.stderr.write(boot_buf.decode("utf-8", errors="replace")[-1500:])
     sys.exit(1)
 
@@ -141,20 +152,16 @@ guest_cmd = (
     "mount -t proc proc /proc 2>/dev/null || true; "
     "mount -t sysfs sysfs /sys 2>/dev/null || true; "
     "mount -t devtmpfs devtmpfs /dev 2>/dev/null || true; "
-    "mkdir -p /dev/pts /dev/shm /run /tmp /mnt/host /mnt/aptcache /var/cache/apt/archives/partial; "
+    "mkdir -p /dev/pts /dev/shm /run /run/lock /tmp /mnt/host /mnt/aptcache /var/cache/apt/archives/partial; "
     "mount -t devpts devpts /dev/pts 2>/dev/null || true; "
     "mount -t tmpfs -o mode=1777 tmpfs /dev/shm 2>/dev/null || true; "
     "mount -t tmpfs -o mode=0755 tmpfs /run 2>/dev/null || true; "
+    "mkdir -p /run/lock && chmod 1777 /run/lock; "
+    "hostname viyos 2>/dev/null || true; "
+    "grep -q ' viyos' /etc/hosts 2>/dev/null || echo '127.0.1.1 viyos' >> /etc/hosts; "
     "mount -t tmpfs -o mode=1777 tmpfs /tmp 2>/dev/null || true; "
     "modprobe 9p 2>/dev/null || true; modprobe 9pnet_virtio 2>/dev/null || true; "
     "mount -t 9p -o trans=virtio,version=9p2000.L,ro hostcode /mnt/host; "
-    "mount -t 9p -o trans=virtio,version=9p2000.L aptcache /mnt/aptcache 2>/dev/null || true; "
-    "if mountpoint -q /mnt/aptcache; then "
-    "  mkdir -p /mnt/aptcache/partial; "
-    "  echo 'Dir::Cache::archives \"/mnt/aptcache/\";' > /etc/apt/apt.conf.d/99-hostcache; "
-    "  echo 'APT::Keep-Downloaded-Packages \"true\";' >> /etc/apt/apt.conf.d/99-hostcache; "
-    "  echo 'APT::Sandbox::User \"root\";' >> /etc/apt/apt.conf.d/99-hostcache; "
-    "fi; "
     "ip link set lo up; "
     "for iface in /sys/class/net/e*; do "
     "  [ -e \"$iface\" ] || continue; dev=$(basename \"$iface\"); "
@@ -178,17 +185,22 @@ p.stdin.write(guest_cmd.encode())
 p.stdin.flush()
 
 timeout = int(os.environ.get("QEMU_TEST_TIMEOUT", str(max(180, 90 * len(packages)))))
+stall_timeout = int(os.environ.get("QEMU_STALL_TIMEOUT", "180"))
 t1 = time.time()
+last_io = t1
 out = ""
 guest_rc = 1
 marker_seen = False
-# Skip echoed command line by waiting for newline before marker
 while time.time() - t1 < timeout:
+    if time.time() - last_io > stall_timeout:
+        sys.stderr.write(f"\nERROR: QEMU guest stalled with no output for {stall_timeout}s\n")
+        break
     r, _, _ = select.select([p.stdout], [], [], 1.0)
     if r:
         chunk = os.read(p.stdout.fileno(), 4096)
         if not chunk:
             break
+        last_io = time.time()
         text = chunk.decode("utf-8", errors="replace")
         sys.stdout.write(text)
         sys.stdout.flush()

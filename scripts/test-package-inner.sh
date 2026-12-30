@@ -24,6 +24,13 @@ if [ ! -x /usr/sbin/policy-rc.d ]; then
     chmod 0755 /usr/sbin/policy-rc.d
 fi
 
+# Ensure dbus is running for services that require the system bus (e.g. avahi-daemon, libvirtd)
+if [ ! -S /run/dbus/system_bus_socket ] && [ -x /usr/bin/dbus-daemon ]; then
+    mkdir -p /run/dbus
+    dbus-uuidgen --ensure=/var/lib/dbus/machine-id 2>/dev/null || true
+    /usr/bin/dbus-daemon --system --fork 2>/dev/null || true
+fi
+
 # Start runitrsd if not already listening
 if [ ! -S "$RUNITRS_SOCKET_PATH" ]; then
     rm -f "$RUNITRS_SOCKET_PATH"
@@ -103,8 +110,8 @@ for s in m.get('services', []):
             echo "[DEBUG] Log for $svc:"
             cat "/var/log/runitrs/process_${svc}.log" 2>/dev/null || true
             echo "RESULT|$pkg|FAIL|runitrs start $svc failed"
-            for s2 in $services; do runitrs stop "$s2" >/dev/null 2>&1 || true; done
-            vi uninstall "$pkg" >/dev/null 2>&1 || true
+            for s2 in $services; do runitrs stop "$s2" || true; done
+            vi uninstall "$pkg" || true
             return 1
         fi
         runitrs status "$svc" || true
@@ -144,8 +151,8 @@ for s in m.get('services', []):
             echo "[DEBUG] Log for $svc:"
             tail -n 30 "/var/log/runitrs/process_${svc}.log" 2>/dev/null || true
             echo "RESULT|$pkg|FAIL|runitrs restart $svc failed"
-            for s2 in $services; do runitrs stop "$s2" >/dev/null 2>&1 || true; done
-            vi uninstall "$pkg" >/dev/null 2>&1 || true
+            for s2 in $services; do runitrs stop "$s2" || true; done
+            vi uninstall "$pkg" || true
             return 1
         fi
     done
