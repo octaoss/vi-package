@@ -1,0 +1,32 @@
+version: 1
+
+service:
+  name: nmbd
+  startup: true
+  after:
+    - networking
+
+process:
+  command: /usr/sbin/nmbd
+  args:
+    - "--foreground"
+    - "--no-process-group"
+    - "$NMBDOPTIONS"
+  working_directory: /
+  environment_file:
+    - "-/etc/default/samba"
+  runtime_directory:
+    - path: samba
+      mode: "0755"
+  limits:
+    core: infinity
+  exec_reload:
+    command: /bin/kill
+    args:
+      - "-HUP"
+      - "$MAINPID"
+
+restart:
+  policy: on-failure
+  delay: 3s
+  max_retries: 5

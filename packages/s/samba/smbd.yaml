@@ -1,0 +1,37 @@
+version: 1
+
+service:
+  name: smbd
+  startup: true
+  after:
+    - networking
+  readiness:
+    tcp: "127.0.0.1:445"
+    timeout: 15s
+    interval: 250ms
+
+process:
+  command: /usr/sbin/smbd
+  args:
+    - "--foreground"
+    - "--no-process-group"
+    - "$SMBDOPTIONS"
+  working_directory: /
+  environment_file:
+    - "-/etc/default/samba"
+  runtime_directory:
+    - path: samba
+      mode: "0755"
+  limits:
+    nofile: 16384
+    core: infinity
+  exec_reload:
+    command: /bin/kill
+    args:
+      - "-HUP"
+      - "$MAINPID"
+
+restart:
+  policy: on-failure
+  delay: 3s
+  max_retries: 5

@@ -1,0 +1,54 @@
+version: 1
+
+service:
+  name: tor
+  startup: true
+  after:
+    - networking
+  readiness:
+    tcp: "127.0.0.1:9050"
+    timeout: 20s
+    interval: 250ms
+
+process:
+  command: /usr/bin/tor
+  args:
+    - "--defaults-torrc"
+    - "/usr/share/tor/tor-service-defaults-torrc"
+    - "-f"
+    - "/etc/tor/torrc"
+    - "--RunAsDaemon"
+    - "0"
+  working_directory: /var/lib/tor
+  runtime_directory:
+    - path: tor
+      mode: "2755"
+      user: debian-tor
+      group: debian-tor
+  limits:
+    nofile: 65536
+  exec_start_pre:
+    - command: /usr/bin/tor
+      args:
+        - "--defaults-torrc"
+        - "/usr/share/tor/tor-service-defaults-torrc"
+        - "-f"
+        - "/etc/tor/torrc"
+        - "--RunAsDaemon"
+        - "0"
+        - "--verify-config"
+  exec_reload:
+    command: /bin/kill
+    args:
+      - "-HUP"
+      - "$MAINPID"
+  exec_stop:
+    command: /bin/kill
+    args:
+      - "-INT"
+      - "$MAINPID"
+
+restart:
+  policy: on-failure
+  delay: 3s
+  max_retries: 5

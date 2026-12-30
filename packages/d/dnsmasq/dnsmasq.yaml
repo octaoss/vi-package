@@ -1,0 +1,35 @@
+version: 1
+
+service:
+  name: dnsmasq
+  startup: true
+  after:
+    - networking
+
+process:
+  command: /usr/sbin/dnsmasq
+  args:
+    - "-k"
+    - "--pid-file=/run/dnsmasq/dnsmasq.pid"
+    - "-u"
+    - "dnsmasq"
+  working_directory: /
+  runtime_directory:
+    - path: dnsmasq
+      mode: "0755"
+      user: dnsmasq
+      group: nogroup
+  exec_start_pre:
+    - command: /usr/sbin/dnsmasq
+      args:
+        - "--test"
+  exec_reload:
+    command: /bin/kill
+    args:
+      - "-HUP"
+      - "$MAINPID"
+
+restart:
+  policy: on-failure
+  delay: 3s
+  max_retries: 5

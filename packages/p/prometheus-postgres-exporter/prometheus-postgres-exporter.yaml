@@ -1,0 +1,26 @@
+version: 1
+
+service:
+  name: prometheus-postgres-exporter
+  startup: true
+  after:
+    - networking
+  readiness:
+    tcp: "127.0.0.1:9187"
+    timeout: 15s
+    interval: 200ms
+
+process:
+  command: /usr/bin/prometheus-postgres-exporter
+  args:
+    - "$ARGS"
+  working_directory: /
+  user: prometheus
+  group: prometheus
+  environment_file:
+    - "-/etc/default/prometheus-postgres-exporter"
+
+restart:
+  policy: on-failure
+  delay: 3s
+  max_retries: 5

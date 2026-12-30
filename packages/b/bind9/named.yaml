@@ -1,0 +1,36 @@
+version: 1
+
+service:
+  name: named
+  startup: true
+  after:
+    - networking
+
+process:
+  command: /usr/sbin/named
+  args:
+    - "-f"
+    - "$OPTIONS"
+  working_directory: /var/cache/bind
+  environment:
+    - OPTIONS=-u bind
+  environment_file:
+    - "-/etc/default/named"
+  runtime_directory:
+    - path: named
+      mode: "0775"
+      user: bind
+      group: bind
+  exec_reload:
+    command: /usr/sbin/rndc
+    args:
+      - "reload"
+  exec_stop:
+    command: /usr/sbin/rndc
+    args:
+      - "stop"
+
+restart:
+  policy: on-failure
+  delay: 3s
+  max_retries: 5

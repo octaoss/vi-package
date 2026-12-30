@@ -1,0 +1,43 @@
+version: 1
+
+service:
+  name: proftpd
+  startup: true
+  after:
+    - networking
+  readiness:
+    tcp: "127.0.0.1:21"
+    timeout: 10s
+    interval: 200ms
+
+process:
+  command: /usr/sbin/proftpd
+  args:
+    - "--nodaemon"
+    - "-c"
+    - "$CONFIG_FILE"
+    - "$OPTIONS"
+  working_directory: /
+  environment:
+    - CONFIG_FILE=/etc/proftpd/proftpd.conf
+  environment_file:
+    - "-/etc/default/proftpd"
+  runtime_directory:
+    - path: proftpd
+      mode: "0755"
+  exec_start_pre:
+    - command: /usr/sbin/proftpd
+      args:
+        - "--configtest"
+        - "-c"
+        - "/etc/proftpd/proftpd.conf"
+  exec_reload:
+    command: /bin/kill
+    args:
+      - "-HUP"
+      - "$MAINPID"
+
+restart:
+  policy: on-failure
+  delay: 3s
+  max_retries: 5

@@ -1,0 +1,32 @@
+version: 1
+
+service:
+  name: clamav-daemon
+  startup: true
+  after:
+    - networking
+  readiness:
+    path: /run/clamav/clamd.ctl
+    timeout: 60s
+    interval: 500ms
+
+process:
+  command: /usr/sbin/clamd
+  args:
+    - "--foreground=true"
+  working_directory: /
+  runtime_directory:
+    - path: clamav
+      mode: "0755"
+      user: clamav
+      group: clamav
+  exec_reload:
+    command: /bin/kill
+    args:
+      - "-USR2"
+      - "$MAINPID"
+
+restart:
+  policy: on-failure
+  delay: 5s
+  max_retries: 5

@@ -1,0 +1,32 @@
+version: 1
+
+service:
+  name: chrony
+  startup: true
+  after:
+    - networking
+
+process:
+  command: /usr/sbin/chronyd
+  args:
+    - "-d"
+    - "$DAEMON_OPTS"
+  working_directory: /
+  environment_file:
+    - "-/etc/default/chrony"
+  runtime_directory:
+    - path: chrony
+      mode: "0750"
+      user: _chrony
+      group: _chrony
+  exec_start_pre:
+    - command: /bin/sh
+      args:
+        - "-c"
+        - "mkdir -p /var/log/chrony /var/lib/chrony && chown _chrony:_chrony /var/log/chrony /var/lib/chrony"
+      run_as_root: true
+
+restart:
+  policy: on-failure
+  delay: 3s
+  max_retries: 5

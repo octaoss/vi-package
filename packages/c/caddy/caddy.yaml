@@ -1,0 +1,39 @@
+version: 1
+
+service:
+  name: caddy
+  startup: true
+  after:
+    - networking
+  readiness:
+    tcp: "127.0.0.1:80"
+    timeout: 15s
+    interval: 250ms
+
+process:
+  command: /usr/bin/caddy
+  args:
+    - "run"
+    - "--environ"
+    - "--config"
+    - "/etc/caddy/Caddyfile"
+  working_directory: /var/lib/caddy
+  environment:
+    - HOME=/var/lib/caddy
+    - XDG_DATA_HOME=/var/lib/caddy
+    - XDG_CONFIG_HOME=/var/lib/caddy
+  limits:
+    nofile: 1048576
+    nproc: 512
+  exec_reload:
+    command: /usr/bin/caddy
+    args:
+      - "reload"
+      - "--config"
+      - "/etc/caddy/Caddyfile"
+      - "--force"
+
+restart:
+  policy: on-failure
+  delay: 3s
+  max_retries: 5

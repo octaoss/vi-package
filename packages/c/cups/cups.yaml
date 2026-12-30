@@ -1,0 +1,25 @@
+version: 1
+
+service:
+  name: cups
+  startup: true
+  after:
+    - networking
+  readiness:
+    path: /run/cups/cups.sock
+    timeout: 15s
+    interval: 250ms
+
+process:
+  command: /usr/sbin/cupsd
+  args:
+    - "-f"
+  working_directory: /
+  runtime_directory:
+    - path: cups
+      mode: "0755"
+
+restart:
+  policy: on-failure
+  delay: 3s
+  max_retries: 5

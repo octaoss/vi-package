@@ -1,0 +1,38 @@
+version: 1
+
+service:
+  name: squid
+  startup: true
+  after:
+    - networking
+  readiness:
+    tcp: "127.0.0.1:3128"
+    timeout: 20s
+    interval: 300ms
+
+process:
+  command: /usr/sbin/squid
+  args:
+    - "--foreground"
+    - "-sYC"
+  working_directory: /
+  runtime_directory:
+    - path: squid
+      mode: "0775"
+      group: proxy
+  exec_start_pre:
+    - command: /usr/sbin/squid
+      args:
+        - "--foreground"
+        - "-z"
+  exec_reload:
+    command: /bin/kill
+    args:
+      - "-HUP"
+      - "$MAINPID"
+  stop_timeout: 15s
+
+restart:
+  policy: on-failure
+  delay: 3s
+  max_retries: 5

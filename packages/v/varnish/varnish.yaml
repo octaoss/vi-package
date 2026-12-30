@@ -1,0 +1,46 @@
+version: 1
+
+service:
+  name: varnish
+  startup: true
+  after:
+    - networking
+  readiness:
+    tcp: "127.0.0.1:6081"
+    timeout: 15s
+    interval: 250ms
+
+process:
+  command: /usr/sbin/varnishd
+  args:
+    - "-F"
+    - "-a"
+    - ":6081"
+    - "-T"
+    - "localhost:6082"
+    - "-f"
+    - "/etc/varnish/default.vcl"
+    - "-S"
+    - "/etc/varnish/secret"
+    - "-p"
+    - "feature=+http2"
+    - "-s"
+    - "malloc,256m"
+  working_directory: /
+  limits:
+    nofile: 131072
+    memlock: 85983232
+    core: infinity
+  exec_start_pre:
+    - command: /bin/sh
+      args:
+        - "-c"
+        - "mkdir -p /var/lib/varnish && if [ ! -f /etc/varnish/secret ]; then mkdir -p /etc/varnish && head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \\n' > /etc/varnish/secret && chmod 0600 /etc/varnish/secret; fi"
+      run_as_root: true
+  exec_reload:
+    command: /usr/share/varnish/varnishreload
+
+restart:
+  policy: on-failure
+  delay: 3s
+  max_retries: 5

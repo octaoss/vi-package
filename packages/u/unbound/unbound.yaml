@@ -1,0 +1,36 @@
+version: 1
+
+service:
+  name: unbound
+  startup: true
+  after:
+    - networking
+
+process:
+  command: /usr/sbin/unbound
+  args:
+    - "-d"
+    - "-p"
+    - "$DAEMON_OPTS"
+  working_directory: /var/lib/unbound
+  environment_file:
+    - "-/etc/default/unbound"
+  exec_start_pre:
+    - command: /usr/libexec/unbound-helper
+      args:
+        - "chroot_setup"
+      ignore_failure: true
+    - command: /usr/libexec/unbound-helper
+      args:
+        - "root_trust_anchor_update"
+      ignore_failure: true
+  exec_reload:
+    command: /bin/kill
+    args:
+      - "-HUP"
+      - "$MAINPID"
+
+restart:
+  policy: on-failure
+  delay: 3s
+  max_retries: 5

@@ -1,0 +1,35 @@
+version: 1
+
+service:
+  name: postfix
+  startup: true
+  after:
+    - networking
+  readiness:
+    tcp: "127.0.0.1:25"
+    timeout: 15s
+    interval: 250ms
+
+process:
+  command: /usr/sbin/postfix
+  args:
+    - "start-fg"
+  working_directory: /
+  exec_start_pre:
+    - command: /usr/sbin/postfix
+      args:
+        - "check"
+  exec_reload:
+    command: /usr/sbin/postfix
+    args:
+      - "reload"
+  exec_stop:
+    command: /usr/sbin/postfix
+    args:
+      - "stop"
+  stop_timeout: 15s
+
+restart:
+  policy: on-failure
+  delay: 3s
+  max_retries: 5

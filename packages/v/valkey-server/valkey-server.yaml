@@ -1,0 +1,38 @@
+version: 1
+
+service:
+  name: valkey-server
+  startup: true
+  after:
+    - networking
+  readiness:
+    command:
+      command: /usr/bin/valkey-cli
+      args:
+        - "ping"
+    timeout: 10s
+    interval: 200ms
+
+process:
+  command: /usr/bin/valkey-server
+  args:
+    - "/etc/valkey/valkey.conf"
+    - "--supervised"
+    - "no"
+    - "--daemonize"
+    - "no"
+  working_directory: /var/lib/valkey
+  user: valkey
+  group: valkey
+  runtime_directory:
+    - path: valkey
+      mode: "2755"
+      user: valkey
+      group: valkey
+  limits:
+    nofile: 65535
+
+restart:
+  policy: always
+  delay: 2s
+  max_retries: 10

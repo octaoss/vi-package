@@ -1,0 +1,46 @@
+version: 1
+
+service:
+  name: nfs-kernel-server
+  startup: true
+  type: oneshot
+  remain_after_exit: true
+  after:
+    - networking
+
+process:
+  command: /bin/sh
+  args:
+    - "-c"
+    - |
+      set -e
+      modprobe nfsd 2>/dev/null || true
+      mountpoint -q /proc/fs/nfsd || mount -t nfsd nfsd /proc/fs/nfsd
+      mkdir -p /run/sendsigs.omit.d /var/lib/nfs/v4recovery
+      if command -v rpcbind >/dev/null 2>&1 && ! pgrep -x rpcbind >/dev/null 2>&1; then
+        rpcbind -w
+      fi
+      /usr/sbin/exportfs -r
+      if ! pgrep -x rpc.mountd >/dev/null 2>&1; then
+        /usr/sbin/rpc.mountd
+      fi
+      /usr/sbin/nfsdctl autostart || /usr/sbin/rpc.nfsd
+  working_directory: /
+  exec_reload:
+    command: /usr/sbin/exportfs
+    args:
+      - "-r"
+  exec_stop:
+    command: /bin/sh
+    args:
+      - "-c"
+      - |
+        /usr/sbin/nfsdctl threads 0 2>/dev/null || /usr/sbin/rpc.nfsd 0 2>/dev/null || true
+        pkill -x rpc.mountd 2>/dev/null || true
+        /usr/sbin/exportfs -au 2>/dev/null || true
+        /usr/sbin/exportfs -f 2>/dev/null || true
+
+restart:
+  policy: "no"
+  delay: 3s
+  max_retries: 0

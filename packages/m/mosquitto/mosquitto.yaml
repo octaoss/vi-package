@@ -1,0 +1,39 @@
+version: 1
+
+service:
+  name: mosquitto
+  startup: true
+  after:
+    - networking
+  readiness:
+    tcp: "127.0.0.1:1883"
+    timeout: 10s
+    interval: 200ms
+
+process:
+  command: /usr/sbin/mosquitto
+  args:
+    - "-c"
+    - "/etc/mosquitto/mosquitto.conf"
+  working_directory: /
+  runtime_directory:
+    - path: mosquitto
+      mode: "0750"
+      user: mosquitto
+      group: mosquitto
+  exec_start_pre:
+    - command: /bin/sh
+      args:
+        - "-c"
+        - "mkdir -m 750 -p /var/log/mosquitto && chown mosquitto:mosquitto /var/log/mosquitto"
+      run_as_root: true
+  exec_reload:
+    command: /bin/kill
+    args:
+      - "-HUP"
+      - "$MAINPID"
+
+restart:
+  policy: on-failure
+  delay: 3s
+  max_retries: 5

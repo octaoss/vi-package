@@ -1,0 +1,33 @@
+version: 1
+
+service:
+  name: dovecot
+  startup: true
+  after:
+    - networking
+  readiness:
+    path: /run/dovecot/master
+    timeout: 15s
+    interval: 250ms
+
+process:
+  command: /usr/sbin/dovecot
+  args:
+    - "-F"
+  working_directory: /
+  limits:
+    nofile: 65535
+  exec_reload:
+    command: /usr/bin/doveadm
+    args:
+      - "reload"
+  exec_stop:
+    command: /usr/bin/doveadm
+    args:
+      - "stop"
+  stop_timeout: 15s
+
+restart:
+  policy: on-failure
+  delay: 3s
+  max_retries: 5

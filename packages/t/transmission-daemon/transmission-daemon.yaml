@@ -1,0 +1,30 @@
+version: 1
+
+service:
+  name: transmission-daemon
+  startup: true
+  after:
+    - networking
+  readiness:
+    tcp: "127.0.0.1:9091"
+    timeout: 15s
+    interval: 250ms
+
+process:
+  command: /usr/bin/transmission-daemon
+  args:
+    - "-f"
+    - "--log-level=error"
+  working_directory: /var/lib/transmission-daemon
+  user: debian-transmission
+  group: debian-transmission
+  exec_reload:
+    command: /bin/kill
+    args:
+      - "-HUP"
+      - "$MAINPID"
+
+restart:
+  policy: on-failure
+  delay: 3s
+  max_retries: 5

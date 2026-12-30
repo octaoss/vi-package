@@ -1,0 +1,31 @@
+version: 1
+
+service:
+  name: etcd
+  startup: true
+  after:
+    - networking
+  readiness:
+    tcp: "127.0.0.1:2379"
+    timeout: 20s
+    interval: 250ms
+
+process:
+  command: /usr/bin/etcd
+  args:
+    - "$DAEMON_ARGS"
+  working_directory: /var/lib/etcd
+  user: etcd
+  group: etcd
+  environment:
+    - ETCD_DATA_DIR=/var/lib/etcd/default
+  environment_file:
+    - "-/etc/default/etcd"
+  limits:
+    nofile: 65536
+  stop_timeout: 15s
+
+restart:
+  policy: on-failure
+  delay: 3s
+  max_retries: 5

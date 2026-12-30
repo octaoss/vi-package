@@ -1,0 +1,33 @@
+version: 1
+
+service:
+  name: snmpd
+  startup: true
+  after:
+    - networking
+
+process:
+  command: /usr/sbin/snmpd
+  args:
+    - "-LOw"
+    - "-u"
+    - "Debian-snmp"
+    - "-g"
+    - "Debian-snmp"
+    - "-I"
+    - "-smux,mteTrigger,mteTriggerConf"
+    - "-f"
+  working_directory: /
+  runtime_directory:
+    - path: agentx
+      mode: "0755"
+  exec_reload:
+    command: /bin/kill
+    args:
+      - "-HUP"
+      - "$MAINPID"
+
+restart:
+  policy: on-failure
+  delay: 3s
+  max_retries: 5

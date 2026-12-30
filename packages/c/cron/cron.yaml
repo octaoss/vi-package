@@ -1,0 +1,19 @@
+version: 1
+
+service:
+  name: cron
+  startup: true
+
+process:
+  command: /usr/sbin/cron
+  args:
+    - "-f"
+    - "$EXTRA_OPTS"
+  working_directory: /
+  environment_file:
+    - "-/etc/default/cron"
+
+restart:
+  policy: on-failure
+  delay: 3s
+  max_retries: 5

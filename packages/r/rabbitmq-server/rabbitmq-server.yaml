@@ -1,0 +1,32 @@
+version: 1
+
+service:
+  name: rabbitmq-server
+  startup: true
+  after:
+    - networking
+  readiness:
+    tcp: "127.0.0.1:5672"
+    timeout: 90s
+    interval: 500ms
+
+process:
+  command: /usr/lib/rabbitmq/bin/rabbitmq-server
+  args: []
+  working_directory: /var/lib/rabbitmq
+  user: rabbitmq
+  group: rabbitmq
+  environment:
+    - HOME=/var/lib/rabbitmq
+  limits:
+    nofile: 65536
+  exec_stop:
+    command: /usr/sbin/rabbitmqctl
+    args:
+      - "shutdown"
+  stop_timeout: 30s
+
+restart:
+  policy: on-failure
+  delay: 10s
+  max_retries: 5

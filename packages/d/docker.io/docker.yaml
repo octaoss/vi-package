@@ -1,0 +1,46 @@
+version: 1
+
+service:
+  name: docker
+  startup: true
+  after:
+    - networking
+    - containerd
+  readiness:
+    path: /run/docker.sock
+    timeout: 30s
+    interval: 500ms
+
+process:
+  command: /usr/sbin/dockerd
+  args:
+    - "-H"
+    - "unix:///run/docker.sock"
+    - "$DOCKER_OPTS"
+  working_directory: /
+  environment_file:
+    - "-/etc/default/docker"
+  limits:
+    nproc: infinity
+    core: infinity
+  exec_start_pre:
+    - command: /bin/sh
+      args:
+        - "-c"
+        - |
+          mkdir -p /sys/fs/cgroup
+          mountpoint -q /sys/fs/cgroup || mount -t cgroup2 none /sys/fs/cgroup 2>/dev/null || true
+          modprobe overlay 2>/dev/null || true
+      run_as_root: true
+      ignore_failure: true
+  exec_reload:
+    command: /bin/kill
+    args:
+      - "-HUP"
+      - "$MAINPID"
+  stop_timeout: 30s
+
+restart:
+  policy: always
+  delay: 2s
+  max_retries: 5

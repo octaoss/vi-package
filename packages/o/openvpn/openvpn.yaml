@@ -1,0 +1,21 @@
+version: 1
+
+service:
+  name: openvpn
+  startup: false
+  type: oneshot
+  remain_after_exit: true
+  after:
+    - networking
+
+process:
+  command: /bin/sh
+  args:
+    - "-c"
+    - "mkdir -p /run/openvpn /run/openvpn-server"
+  working_directory: /etc/openvpn
+
+restart:
+  policy: "no"
+  delay: 3s
+  max_retries: 0

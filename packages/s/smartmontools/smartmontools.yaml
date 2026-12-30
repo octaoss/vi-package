@@ -1,0 +1,24 @@
+version: 1
+
+service:
+  name: smartmontools
+  startup: true
+
+process:
+  command: /usr/sbin/smartd
+  args:
+    - "-n"
+    - "$smartd_opts"
+  working_directory: /
+  environment_file:
+    - "-/etc/default/smartmontools"
+  exec_reload:
+    command: /bin/kill
+    args:
+      - "-HUP"
+      - "$MAINPID"
+
+restart:
+  policy: on-failure
+  delay: 3s
+  max_retries: 5

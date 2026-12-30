@@ -1,0 +1,27 @@
+version: 1
+
+service:
+  name: memcached
+  startup: true
+  after:
+    - networking
+  readiness:
+    tcp: "127.0.0.1:11211"
+    timeout: 10s
+    interval: 200ms
+
+process:
+  command: /usr/share/memcached/scripts/systemd-memcached-wrapper
+  args:
+    - "/etc/memcached.conf"
+  working_directory: /
+  runtime_directory:
+    - path: memcached
+      mode: "0755"
+      user: memcache
+      group: memcache
+
+restart:
+  policy: always
+  delay: 2s
+  max_retries: 10

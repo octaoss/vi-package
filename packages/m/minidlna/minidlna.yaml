@@ -1,0 +1,45 @@
+version: 1
+
+service:
+  name: minidlna
+  startup: true
+  after:
+    - networking
+  readiness:
+    tcp: "127.0.0.1:8200"
+    timeout: 15s
+    interval: 250ms
+
+process:
+  command: /usr/sbin/minidlnad
+  args:
+    - "-f"
+    - "$CONFIGFILE"
+    - "-P"
+    - "/run/minidlna/minidlna.pid"
+    - "-S"
+    - "$DAEMON_OPTS"
+  working_directory: /
+  user: minidlna
+  group: minidlna
+  environment:
+    - CONFIGFILE=/etc/minidlna.conf
+    - DAEMON_OPTS=-r
+  environment_file:
+    - "-/etc/default/minidlna"
+  runtime_directory:
+    - path: minidlna
+      mode: "0755"
+      user: minidlna
+      group: minidlna
+  exec_start_pre:
+    - command: /bin/sh
+      args:
+        - "-c"
+        - "mkdir -p /var/log/minidlna /var/cache/minidlna && chown minidlna:minidlna /var/log/minidlna /var/cache/minidlna"
+      run_as_root: true
+
+restart:
+  policy: on-failure
+  delay: 3s
+  max_retries: 5

@@ -1,0 +1,29 @@
+version: 1
+
+service:
+  name: nftables
+  startup: true
+  type: oneshot
+  remain_after_exit: true
+
+process:
+  command: /usr/sbin/nft
+  args:
+    - "-f"
+    - "/etc/nftables.conf"
+  working_directory: /
+  exec_reload:
+    command: /usr/sbin/nft
+    args:
+      - "-f"
+      - "/etc/nftables.conf"
+  exec_stop:
+    command: /usr/sbin/nft
+    args:
+      - "flush"
+      - "ruleset"
+
+restart:
+  policy: "no"
+  delay: 3s
+  max_retries: 0

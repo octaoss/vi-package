@@ -1,0 +1,30 @@
+version: 1
+
+service:
+  name: vsftpd
+  startup: true
+  after:
+    - networking
+  readiness:
+    tcp: "127.0.0.1:21"
+    timeout: 10s
+    interval: 200ms
+
+process:
+  command: /usr/sbin/vsftpd
+  args:
+    - "/etc/vsftpd.conf"
+  working_directory: /
+  runtime_directory:
+    - path: vsftpd/empty
+      mode: "0755"
+  exec_reload:
+    command: /bin/kill
+    args:
+      - "-HUP"
+      - "$MAINPID"
+
+restart:
+  policy: on-failure
+  delay: 3s
+  max_retries: 5

@@ -1,0 +1,40 @@
+version: 1
+
+service:
+  name: php8.4-fpm
+  startup: true
+  after:
+    - networking
+  readiness:
+    path: /run/php/php8.4-fpm.sock
+    timeout: 10s
+    interval: 200ms
+
+process:
+  command: /usr/sbin/php-fpm8.4
+  args:
+    - "--nodaemonize"
+    - "--fpm-config"
+    - "/etc/php/8.4/fpm/php-fpm.conf"
+  working_directory: /
+  runtime_directory:
+    - path: php
+      mode: "0755"
+  exec_start_post:
+    - command: /usr/lib/php/php-fpm-socket-helper
+      args:
+        - "install"
+        - "/run/php/php-fpm.sock"
+        - "/etc/php/8.4/fpm/pool.d/www.conf"
+        - "84"
+      ignore_failure: true
+  exec_reload:
+    command: /bin/kill
+    args:
+      - "-USR2"
+      - "$MAINPID"
+
+restart:
+  policy: on-failure
+  delay: 3s
+  max_retries: 5

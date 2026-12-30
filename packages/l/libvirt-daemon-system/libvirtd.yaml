@@ -1,0 +1,38 @@
+version: 1
+
+service:
+  name: libvirtd
+  startup: true
+  after:
+    - networking
+    - dbus
+  readiness:
+    path: /run/libvirt/libvirt-sock
+    timeout: 20s
+    interval: 250ms
+
+process:
+  command: /usr/sbin/libvirtd
+  args:
+    - "-f"
+    - "/etc/libvirt/libvirtd.conf"
+  working_directory: /
+  environment_file:
+    - "-/etc/default/libvirtd"
+  runtime_directory:
+    - path: libvirt
+      mode: "0755"
+  limits:
+    nofile: "1024:524288"
+    memlock: "64M"
+  exec_reload:
+    command: /bin/kill
+    args:
+      - "-HUP"
+      - "$MAINPID"
+  stop_timeout: 15s
+
+restart:
+  policy: on-failure
+  delay: 3s
+  max_retries: 5

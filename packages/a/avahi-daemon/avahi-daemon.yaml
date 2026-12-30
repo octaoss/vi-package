@@ -1,0 +1,33 @@
+version: 1
+
+service:
+  name: avahi-daemon
+  startup: true
+  after:
+    - dbus
+    - networking
+  readiness:
+    path: /run/avahi-daemon/socket
+    timeout: 10s
+    interval: 200ms
+
+process:
+  command: /usr/sbin/avahi-daemon
+  args:
+    - "-s"
+    - "--no-rlimits"
+  working_directory: /
+  runtime_directory:
+    - path: avahi-daemon
+      mode: "0755"
+      user: avahi
+      group: avahi
+  exec_reload:
+    command: /usr/sbin/avahi-daemon
+    args:
+      - "-r"
+
+restart:
+  policy: on-failure
+  delay: 3s
+  max_retries: 5

@@ -1,0 +1,36 @@
+version: 1
+
+service:
+  name: supervisor
+  startup: true
+  after:
+    - networking
+  readiness:
+    path: /run/supervisor.sock
+    timeout: 15s
+    interval: 250ms
+
+process:
+  command: /usr/bin/supervisord
+  args:
+    - "-n"
+    - "-c"
+    - "/etc/supervisor/supervisord.conf"
+  working_directory: /
+  exec_reload:
+    command: /usr/bin/supervisorctl
+    args:
+      - "-c"
+      - "/etc/supervisor/supervisord.conf"
+      - "reload"
+  exec_stop:
+    command: /usr/bin/supervisorctl
+    args:
+      - "-c"
+      - "/etc/supervisor/supervisord.conf"
+      - "shutdown"
+
+restart:
+  policy: on-failure
+  delay: 5s
+  max_retries: 5

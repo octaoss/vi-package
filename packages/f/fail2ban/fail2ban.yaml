@@ -1,0 +1,37 @@
+version: 1
+
+service:
+  name: fail2ban
+  startup: true
+  after:
+    - networking
+    - nftables
+  readiness:
+    path: /run/fail2ban/fail2ban.sock
+    timeout: 15s
+    interval: 250ms
+
+process:
+  command: /usr/bin/fail2ban-server
+  args:
+    - "-xf"
+    - "start"
+  working_directory: /
+  environment:
+    - PYTHONNOUSERSITE=1
+  runtime_directory:
+    - path: fail2ban
+      mode: "0755"
+  exec_reload:
+    command: /usr/bin/fail2ban-client
+    args:
+      - "reload"
+  exec_stop:
+    command: /usr/bin/fail2ban-client
+    args:
+      - "stop"
+
+restart:
+  policy: on-failure
+  delay: 3s
+  max_retries: 5

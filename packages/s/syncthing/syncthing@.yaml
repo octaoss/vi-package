@@ -1,0 +1,22 @@
+version: 1
+
+service:
+  name: syncthing@
+  startup: false
+  after:
+    - networking
+
+process:
+  command: /usr/bin/syncthing
+  args:
+    - "serve"
+    - "--no-browser"
+    - "--no-restart"
+    - "--logflags=0"
+  working_directory: /
+  user: "%i"
+
+restart:
+  policy: on-failure
+  delay: 3s
+  max_retries: 5

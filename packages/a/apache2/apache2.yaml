@@ -1,0 +1,40 @@
+version: 1
+
+service:
+  name: apache2
+  startup: true
+  after:
+    - networking
+  readiness:
+    tcp: "127.0.0.1:80"
+    timeout: 15s
+    interval: 250ms
+
+process:
+  command: /usr/sbin/apache2ctl
+  args:
+    - "-D"
+    - "FOREGROUND"
+  working_directory: /
+  runtime_directory:
+    - path: lock
+      mode: "1777"
+    - path: apache2
+      mode: "0755"
+  exec_start_pre:
+    - command: /usr/sbin/apache2ctl
+      args:
+        - "configtest"
+  exec_reload:
+    command: /usr/sbin/apache2ctl
+    args:
+      - "graceful"
+  exec_stop:
+    command: /usr/sbin/apache2ctl
+    args:
+      - "graceful-stop"
+
+restart:
+  policy: on-failure
+  delay: 3s
+  max_retries: 5

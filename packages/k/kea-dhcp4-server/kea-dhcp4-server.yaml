@@ -1,0 +1,36 @@
+version: 1
+
+service:
+  name: kea-dhcp4-server
+  startup: true
+  after:
+    - networking
+
+process:
+  command: /usr/sbin/kea-dhcp4
+  args:
+    - "-c"
+    - "/etc/kea/kea-dhcp4.conf"
+  working_directory: /
+  environment:
+    - KEA_LOCKFILE_DIR=/run/lock/kea
+  runtime_directory:
+    - path: kea
+      mode: "0750"
+      user: _kea
+      group: _kea
+    - path: lock/kea
+      mode: "0750"
+      user: _kea
+      group: _kea
+  exec_start_pre:
+    - command: /bin/sh
+      args:
+        - "-c"
+        - "mkdir -p /var/log/kea /var/lib/kea && chown _kea:_kea /var/log/kea /var/lib/kea"
+      run_as_root: true
+
+restart:
+  policy: on-failure
+  delay: 3s
+  max_retries: 5

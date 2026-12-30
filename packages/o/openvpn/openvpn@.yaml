@@ -1,0 +1,29 @@
+version: 1
+
+service:
+  name: openvpn@
+  startup: false
+  after:
+    - networking
+
+process:
+  command: /usr/sbin/openvpn
+  args:
+    - "--status"
+    - "/run/openvpn/%i.status"
+    - "10"
+    - "--cd"
+    - "/etc/openvpn"
+    - "--config"
+    - "/etc/openvpn/%i.conf"
+    - "--writepid"
+    - "/run/openvpn/%i.pid"
+  working_directory: /etc/openvpn
+  runtime_directory:
+    - path: openvpn
+      mode: "0755"
+
+restart:
+  policy: on-failure
+  delay: 5s
+  max_retries: 5

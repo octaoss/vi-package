@@ -1,0 +1,32 @@
+version: 1
+
+service:
+  name: prometheus
+  startup: true
+  after:
+    - networking
+  readiness:
+    tcp: "127.0.0.1:9090"
+    timeout: 20s
+    interval: 250ms
+
+process:
+  command: /usr/bin/prometheus
+  args:
+    - "$ARGS"
+  working_directory: /var/lib/prometheus
+  user: prometheus
+  group: prometheus
+  environment_file:
+    - "-/etc/default/prometheus"
+  exec_reload:
+    command: /bin/kill
+    args:
+      - "-HUP"
+      - "$MAINPID"
+  stop_timeout: 20s
+
+restart:
+  policy: on-failure
+  delay: 3s
+  max_retries: 5

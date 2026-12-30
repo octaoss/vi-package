@@ -1,0 +1,19 @@
+version: 1
+
+service:
+  name: rsyslog
+  startup: true
+
+process:
+  command: /usr/sbin/rsyslogd
+  args:
+    - "-n"
+    - "-iNONE"
+  working_directory: /
+  limits:
+    nofile: 16384
+
+restart:
+  policy: on-failure
+  delay: 3s
+  max_retries: 5

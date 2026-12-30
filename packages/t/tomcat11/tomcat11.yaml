@@ -1,0 +1,36 @@
+version: 1
+
+service:
+  name: tomcat11
+  startup: true
+  after:
+    - networking
+  readiness:
+    tcp: "127.0.0.1:8080"
+    timeout: 30s
+    interval: 500ms
+
+process:
+  command: /bin/sh
+  args:
+    - "/usr/libexec/tomcat11/tomcat-start.sh"
+  working_directory: /var/lib/tomcat11
+  user: tomcat
+  group: tomcat
+  environment:
+    - CATALINA_HOME=/usr/share/tomcat11
+    - CATALINA_BASE=/var/lib/tomcat11
+    - CATALINA_TMPDIR=/tmp
+    - JAVA_OPTS=-Djava.awt.headless=true
+  exec_start_pre:
+    - command: /bin/sh
+      args:
+        - "-c"
+        - "mkdir -p /var/cache/tomcat11 && chown tomcat:tomcat /var/cache/tomcat11 && chmod 0750 /var/cache/tomcat11"
+      run_as_root: true
+  stop_timeout: 20s
+
+restart:
+  policy: on-failure
+  delay: 5s
+  max_retries: 5

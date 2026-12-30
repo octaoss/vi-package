@@ -1,0 +1,45 @@
+version: 1
+
+service:
+  name: haproxy
+  startup: true
+  after:
+    - networking
+
+process:
+  command: /usr/sbin/haproxy
+  args:
+    - "-W"
+    - "-f"
+    - "$CONFIG"
+    - "-p"
+    - "$PIDFILE"
+    - "$EXTRAOPTS"
+  working_directory: /
+  environment:
+    - CONFIG=/etc/haproxy/haproxy.cfg
+    - PIDFILE=/run/haproxy.pid
+    - EXTRAOPTS=-S /run/haproxy-master.sock
+  environment_file:
+    - "-/etc/default/haproxy"
+  runtime_directory:
+    - path: haproxy
+      mode: "0755"
+      user: haproxy
+      group: haproxy
+  exec_start_pre:
+    - command: /usr/sbin/haproxy
+      args:
+        - "-c"
+        - "-f"
+        - "/etc/haproxy/haproxy.cfg"
+  exec_reload:
+    command: /bin/kill
+    args:
+      - "-USR2"
+      - "$MAINPID"
+
+restart:
+  policy: always
+  delay: 3s
+  max_retries: 10

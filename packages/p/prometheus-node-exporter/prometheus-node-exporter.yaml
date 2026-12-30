@@ -1,0 +1,32 @@
+version: 1
+
+service:
+  name: prometheus-node-exporter
+  startup: true
+  after:
+    - networking
+  readiness:
+    tcp: "127.0.0.1:9100"
+    timeout: 15s
+    interval: 200ms
+
+process:
+  command: /usr/bin/prometheus-node-exporter
+  args:
+    - "$ARGS"
+  working_directory: /
+  user: prometheus
+  group: prometheus
+  environment_file:
+    - "-/etc/default/prometheus-node-exporter"
+  exec_reload:
+    command: /bin/kill
+    args:
+      - "-HUP"
+      - "$MAINPID"
+  stop_timeout: 20s
+
+restart:
+  policy: on-failure
+  delay: 3s
+  max_retries: 5

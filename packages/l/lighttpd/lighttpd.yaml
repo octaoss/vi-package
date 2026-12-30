@@ -1,0 +1,37 @@
+version: 1
+
+service:
+  name: lighttpd
+  startup: true
+  after:
+    - networking
+  readiness:
+    tcp: "127.0.0.1:80"
+    timeout: 10s
+    interval: 200ms
+
+process:
+  command: /usr/sbin/lighttpd
+  args:
+    - "-D"
+    - "-f"
+    - "/etc/lighttpd/lighttpd.conf"
+  working_directory: /
+  limits:
+    nofile: "32768:524288"
+  exec_start_pre:
+    - command: /usr/sbin/lighttpd
+      args:
+        - "-tt"
+        - "-f"
+        - "/etc/lighttpd/lighttpd.conf"
+  exec_reload:
+    command: /bin/sh
+    args:
+      - "-c"
+      - "/usr/sbin/lighttpd -tt -f /etc/lighttpd/lighttpd.conf && /bin/kill -USR1 $MAINPID"
+
+restart:
+  policy: on-failure
+  delay: 3s
+  max_retries: 5

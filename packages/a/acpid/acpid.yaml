@@ -1,0 +1,23 @@
+version: 1
+
+service:
+  name: acpid
+  startup: true
+  readiness:
+    path: /run/acpid.socket
+    timeout: 10s
+    interval: 200ms
+
+process:
+  command: /usr/sbin/acpid
+  args:
+    - "-f"
+    - "$OPTIONS"
+  working_directory: /
+  environment_file:
+    - "-/etc/default/acpid"
+
+restart:
+  policy: on-failure
+  delay: 3s
+  max_retries: 5

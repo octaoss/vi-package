@@ -1,0 +1,35 @@
+version: 1
+
+service:
+  name: nats-server
+  startup: true
+  after:
+    - networking
+  readiness:
+    tcp: "127.0.0.1:4222"
+    timeout: 10s
+    interval: 200ms
+
+process:
+  command: /usr/sbin/nats-server
+  args:
+    - "-c"
+    - "/etc/nats-server.conf"
+  working_directory: /
+  user: nats
+  group: nats
+  exec_reload:
+    command: /bin/kill
+    args:
+      - "-HUP"
+      - "$MAINPID"
+  exec_stop:
+    command: /bin/kill
+    args:
+      - "-INT"
+      - "$MAINPID"
+
+restart:
+  policy: on-failure
+  delay: 3s
+  max_retries: 5

@@ -1,0 +1,29 @@
+version: 1
+
+service:
+  name: zabbix-agent
+  startup: true
+  after:
+    - networking
+  readiness:
+    tcp: "127.0.0.1:10050"
+    timeout: 15s
+    interval: 250ms
+
+process:
+  command: /usr/sbin/zabbix_agentd
+  args:
+    - "--foreground"
+  working_directory: /
+  user: zabbix
+  group: zabbix
+  runtime_directory:
+    - path: zabbix
+      mode: "0755"
+      user: zabbix
+      group: zabbix
+
+restart:
+  policy: on-failure
+  delay: 3s
+  max_retries: 5

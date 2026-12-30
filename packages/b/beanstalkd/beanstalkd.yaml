@@ -1,0 +1,30 @@
+version: 1
+
+service:
+  name: beanstalkd
+  startup: true
+  after:
+    - networking
+  readiness:
+    tcp: "127.0.0.1:11300"
+    timeout: 10s
+    interval: 200ms
+
+process:
+  command: /usr/bin/beanstalkd
+  args:
+    - "-l"
+    - "${BEANSTALKD_LISTEN_ADDR}"
+    - "-p"
+    - "${BEANSTALKD_LISTEN_PORT}"
+    - "$BEANSTALKD_EXTRA"
+  working_directory: /var/lib/beanstalkd
+  user: beanstalkd
+  group: beanstalkd
+  environment_file:
+    - "-/etc/default/beanstalkd"
+
+restart:
+  policy: on-failure
+  delay: 3s
+  max_retries: 5

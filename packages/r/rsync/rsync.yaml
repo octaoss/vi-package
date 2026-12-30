@@ -1,0 +1,32 @@
+version: 1
+
+service:
+  name: rsync
+  startup: true
+  after:
+    - networking
+  readiness:
+    tcp: "127.0.0.1:873"
+    timeout: 10s
+    interval: 200ms
+
+process:
+  command: /usr/bin/rsync
+  args:
+    - "--daemon"
+    - "--no-detach"
+  working_directory: /
+  exec_start_pre:
+    - command: /bin/sh
+      args:
+        - "-c"
+        - |
+          if [ ! -f /etc/rsyncd.conf ]; then
+            printf 'pid file = /run/rsyncd.pid\nuse chroot = yes\nread only = yes\n' > /etc/rsyncd.conf
+          fi
+      run_as_root: true
+
+restart:
+  policy: on-failure
+  delay: 2s
+  max_retries: 5

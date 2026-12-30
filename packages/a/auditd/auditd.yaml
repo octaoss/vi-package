@@ -1,0 +1,21 @@
+version: 1
+
+service:
+  name: auditd
+  startup: true
+
+process:
+  command: /usr/sbin/auditd
+  args:
+    - "-f"
+  working_directory: /
+  exec_start_pre:
+    - command: /sbin/augenrules
+      args:
+        - "--load"
+      ignore_failure: true
+
+restart:
+  policy: on-failure
+  delay: 3s
+  max_retries: 5

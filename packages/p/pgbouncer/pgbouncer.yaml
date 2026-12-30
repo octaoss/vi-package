@@ -1,0 +1,45 @@
+version: 1
+
+service:
+  name: pgbouncer
+  startup: true
+  after:
+    - networking
+  readiness:
+    tcp: "127.0.0.1:6432"
+    timeout: 10s
+    interval: 200ms
+
+process:
+  command: /usr/sbin/pgbouncer
+  args:
+    - "/etc/pgbouncer/pgbouncer.ini"
+  working_directory: /var/lib/postgresql
+  user: postgres
+  group: postgres
+  runtime_directory:
+    - path: postgresql
+      mode: "2775"
+      user: postgres
+      group: postgres
+  exec_start_pre:
+    - command: /bin/sh
+      args:
+        - "-c"
+        - "mkdir -p /var/log/postgresql && chown postgres:adm /var/log/postgresql && chmod 1775 /var/log/postgresql"
+      run_as_root: true
+  exec_reload:
+    command: /bin/kill
+    args:
+      - "-HUP"
+      - "$MAINPID"
+  exec_stop:
+    command: /bin/kill
+    args:
+      - "-INT"
+      - "$MAINPID"
+
+restart:
+  policy: on-failure
+  delay: 3s
+  max_retries: 5
