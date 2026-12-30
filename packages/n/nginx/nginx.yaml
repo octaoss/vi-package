@@ -3,12 +3,41 @@ version: 1
 service:
   name: nginx
   startup: true
-  after: []
+  after:
+    - networking
+  readiness:
+    tcp: "127.0.0.1:80"
+    timeout: 10s
+    interval: 200ms
+
 process:
-  command: nginx
-  args: ["-g", "daemon off;"]
-  working_directory: .
+  command: /usr/sbin/nginx
+  args:
+    - "-g"
+    - "daemon off;"
+  working_directory: /
   environment: []
+  runtime_directory:
+    - path: nginx
+      mode: "0755"
+  exec_start_pre:
+    - command: /usr/sbin/nginx
+      args:
+        - "-t"
+        - "-q"
+        - "-g"
+        - "daemon on; master_process on;"
+  exec_reload:
+    command: /usr/sbin/nginx
+    args:
+      - "-s"
+      - "reload"
+  exec_stop:
+    command: /usr/sbin/nginx
+    args:
+      - "-s"
+      - "quit"
+
 restart:
   policy: on-failure
   delay: 3s

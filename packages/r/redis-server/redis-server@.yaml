@@ -1,0 +1,31 @@
+version: 1
+
+service:
+  name: redis-server@
+  startup: false
+  after:
+    - networking
+
+process:
+  command: /usr/bin/redis-server
+  args:
+    - "/etc/redis/redis-%i.conf"
+    - "--supervised"
+    - "no"
+    - "--daemonize"
+    - "no"
+  working_directory: /var/lib/redis
+  user: redis
+  group: redis
+  runtime_directory:
+    - path: redis-%i
+      mode: "2755"
+      user: redis
+      group: redis
+  limits:
+    nofile: 65535
+
+restart:
+  policy: always
+  delay: 2s
+  max_retries: 10

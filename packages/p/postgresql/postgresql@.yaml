@@ -1,17 +1,49 @@
 version: 1
+
 service:
   name: postgresql@
-  startup: true
-  after: []
+  startup: false
+  type: forking
+  pid_file: /run/postgresql/%i.pid
+  after:
+    - networking
+  readiness:
+    command:
+      command: /usr/bin/pg_isready
+      args:
+        - "-q"
+    timeout: 20s
+    interval: 250ms
+
 process:
   command: /usr/bin/pg_ctlcluster
   args:
-  - --skip-systemctl-redirect
-  - '%i'
-  - start
-  working_directory: .
-  environment: []
+    - "--skip-systemctl-redirect"
+    - "%i"
+    - "start"
+  working_directory: /var/lib/postgresql
+  runtime_directory:
+    - path: postgresql
+      mode: "2775"
+      user: postgres
+      group: postgres
+  exec_reload:
+    command: /usr/bin/pg_ctlcluster
+    args:
+      - "--skip-systemctl-redirect"
+      - "%i"
+      - "reload"
+  exec_stop:
+    command: /usr/bin/pg_ctlcluster
+    args:
+      - "--skip-systemctl-redirect"
+      - "-m"
+      - "fast"
+      - "%i"
+      - "stop"
+  stop_timeout: 30s
+
 restart:
-  policy: on-failure
+  policy: "no"
   delay: 3s
-  max_retries: 5
+  max_retries: 0

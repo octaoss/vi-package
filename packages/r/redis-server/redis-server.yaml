@@ -1,0 +1,38 @@
+version: 1
+
+service:
+  name: redis-server
+  startup: true
+  after:
+    - networking
+  readiness:
+    command:
+      command: /usr/bin/redis-cli
+      args:
+        - "ping"
+    timeout: 10s
+    interval: 200ms
+
+process:
+  command: /usr/bin/redis-server
+  args:
+    - "/etc/redis/redis.conf"
+    - "--supervised"
+    - "no"
+    - "--daemonize"
+    - "no"
+  working_directory: /var/lib/redis
+  user: redis
+  group: redis
+  runtime_directory:
+    - path: redis
+      mode: "2755"
+      user: redis
+      group: redis
+  limits:
+    nofile: 65535
+
+restart:
+  policy: always
+  delay: 2s
+  max_retries: 10

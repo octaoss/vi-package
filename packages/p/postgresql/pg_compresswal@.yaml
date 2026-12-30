@@ -1,16 +1,18 @@
 version: 1
+
 service:
   name: pg_compresswal@
-  startup: true
-  after: []
+  startup: false
+  type: oneshot
+
 process:
   command: /usr/bin/pg_backupcluster
   args:
-  - '%i'
-  - compresswal
-  working_directory: .
-  environment: []
+    - "%i"
+    - "compresswal"
+  working_directory: /var/lib/postgresql
+
 restart:
-  policy: on-failure
+  policy: "no"
   delay: 3s
-  max_retries: 5
+  max_retries: 0

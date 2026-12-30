@@ -1,0 +1,37 @@
+version: 1
+
+service:
+  name: ssh
+  startup: true
+  after:
+    - networking
+  readiness:
+    tcp: "127.0.0.1:22"
+    timeout: 10s
+    interval: 200ms
+
+process:
+  command: /usr/sbin/sshd
+  args:
+    - "-D"
+    - "$SSHD_OPTS"
+  working_directory: /
+  environment_file:
+    - "-/etc/default/ssh"
+  runtime_directory:
+    - path: sshd
+      mode: "0755"
+  exec_start_pre:
+    - command: /usr/sbin/sshd
+      args:
+        - "-t"
+  exec_reload:
+    command: /bin/sh
+    args:
+      - "-c"
+      - "/usr/sbin/sshd -t && /bin/kill -HUP $MAINPID"
+
+restart:
+  policy: on-failure
+  delay: 3s
+  max_retries: 5

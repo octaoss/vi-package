@@ -1,0 +1,39 @@
+name: Validate and Test VIYOs Package Manifests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  validate-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout vi-package
+        uses: actions/checkout@v4
+        with:
+          path: vi-package
+
+      - name: Checkout VIYOs (with runit-rs submodule)
+        uses: actions/checkout@v4
+        with:
+          repository: octaoss/VIYOs
+          submodules: recursive
+          path: VIYOs
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Build runit-rs and sysvi
+        run: |
+          cargo build --release --manifest-path VIYOs/runit-rs/Cargo.toml
+          cargo build --release --manifest-path VIYOs/sysvi/Cargo.toml
+
+      - name: Validate all manifests
+        run: ./VIYOs/sysvi/target/release/vi validate ./vi-package/packages
+
+      - name: Test core packages in debian:trixie (no systemd)
+        run: |
+          chmod +x vi-package/scripts/test-packages.sh vi-package/scripts/test-package-inner.sh
+          ./vi-package/scripts/test-packages.sh --backend docker \
+            nginx postgresql redis-server openssh-server mariadb-server

@@ -1,0 +1,34 @@
+version: 1
+
+service:
+  name: mariadb
+  startup: true
+  after:
+    - networking
+  readiness:
+    path: /run/mysqld/mysqld.sock
+    timeout: 20s
+    interval: 250ms
+
+process:
+  command: /usr/sbin/mariadbd
+  args: []
+  working_directory: /var/lib/mysql
+  user: mysql
+  group: mysql
+  environment_file:
+    - "-/run/mariadb-wsrep-new-cluster"
+  runtime_directory:
+    - path: mysqld
+      mode: "0755"
+      user: mysql
+      group: mysql
+  limits:
+    nofile: 32768
+    memlock: 524288
+  stop_timeout: 30s
+
+restart:
+  policy: on-failure
+  delay: 5s
+  max_retries: 5

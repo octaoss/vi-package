@@ -1,13 +1,78 @@
 version: 1
+
 service:
   name: postgresql
   startup: true
-  after: []
+  after:
+    - networking
+  readiness:
+    command:
+      command: /usr/bin/pg_isready
+      args:
+        - "-q"
+    timeout: 20s
+    interval: 250ms
+
 process:
-  command: /bin/true
-  args: []
-  working_directory: .
-  environment: []
+  command: /bin/sh
+  args:
+    - "-c"
+    - |
+      set -e
+      VER=$(ls -1 /etc/postgresql 2>/dev/null | sort -V | tail -n1)
+      if [ -z "$VER" ]; then
+        echo "No PostgreSQL cluster found in /etc/postgresql" >&2
+        exit 1
+      fi
+      CLUSTER=$(ls -1 "/etc/postgresql/$VER" 2>/dev/null | head -n1)
+      if [ -z "$CLUSTER" ]; then
+        echo "No PostgreSQL cluster found in /etc/postgresql/$VER" >&2
+        exit 1
+      fi
+      exec "/usr/lib/postgresql/$VER/bin/postgres" \
+        -D "/var/lib/postgresql/$VER/$CLUSTER" \
+        -c "config_file=/etc/postgresql/$VER/$CLUSTER/postgresql.conf"
+  working_directory: /var/lib/postgresql
+  user: postgres
+  group: postgres
+  runtime_directory:
+    - path: postgresql
+      mode: "2775"
+      user: postgres
+      group: postgres
+  exec_start_pre:
+    - command: /bin/sh
+      args:
+        - "-c"
+        - |
+          set -e
+          mkdir -p /var/log/postgresql
+          chown postgres:adm /var/log/postgresql
+          chmod 1775 /var/log/postgresql
+          if [ ! -f /etc/ssl/certs/ssl-cert-snakeoil.pem ] || [ ! -f /etc/ssl/private/ssl-cert-snakeoil.key ]; then
+            if command -v make-ssl-cert >/dev/null 2>&1; then
+              make-ssl-cert generate-default-snakeoil
+            fi
+          fi
+          if [ -z "$(ls -1 /etc/postgresql/*/*/postgresql.conf 2>/dev/null)" ]; then
+            VER=$(ls -1 /usr/lib/postgresql 2>/dev/null | sort -V | tail -n1)
+            if [ -n "$VER" ]; then
+              LC_ALL=C.UTF-8 LANG=C.UTF-8 pg_createcluster --locale=C.UTF-8 "$VER" main
+            fi
+          fi
+      run_as_root: true
+  exec_reload:
+    command: /bin/kill
+    args:
+      - "-HUP"
+      - "$MAINPID"
+  exec_stop:
+    command: /bin/kill
+    args:
+      - "-INT"
+      - "$MAINPID"
+  stop_timeout: 30s
+
 restart:
   policy: on-failure
   delay: 3s
